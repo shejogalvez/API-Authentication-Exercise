@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
 namespace app;
@@ -10,10 +11,10 @@ public interface IJwtTokenGenerator
     bool ValidateToken(string token);
 }
 
-public class JwtTokenGenerator : IJwtTokenGenerator
+public class JwtTokenGenerator(TokenValidationParameters validationParameters, IConfiguration configuration) : IJwtTokenGenerator
 {
-    readonly int JWT_EXPIRE_TIME_MINUTES = 5;
-    readonly byte[] JWT_SECRET = Encoding.UTF8.GetBytes("jwt_super_ultra_secure_secret_key");
+    readonly int JWT_EXPIRE_TIME_MINUTES = int.Parse(configuration["Jwt:ExpireTimeMinutes"]!);
+    readonly byte[] JWT_SECRET = Encoding.UTF8.GetBytes(configuration["Jwt:Secret"]!);
     public string? GenerateToken(string username, string password)
     {
         var handler = new JwtSecurityTokenHandler();
@@ -28,6 +29,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
                 {"password", password}
             },
             Expires = DateTime.UtcNow.AddMinutes(JWT_EXPIRE_TIME_MINUTES),
+            Issuer = configuration["Jwt:Issuer"],
 
         };
         var token = handler.CreateJwtSecurityToken(descriptor);
@@ -39,14 +41,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         var handler = new JwtSecurityTokenHandler();
         try
         {
-            handler.ValidateToken(token, new TokenValidationParameters
-            {
-                IssuerSigningKey = new SymmetricSecurityKey(JWT_SECRET),
-                ValidateIssuer = false,
-                ValidateAudience = false,
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.Zero
-            }, out _);
+            handler.ValidateToken(token, validationParameters, out _);
             return true;
         }
         catch
