@@ -4,7 +4,13 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace app;
 
-public class JwtTokenGenerator
+public interface IJwtTokenGenerator
+{
+    string? GenerateToken(string username, string password);
+    bool ValidateToken(string token);
+}
+
+public class JwtTokenGenerator : IJwtTokenGenerator
 {
     readonly int JWT_EXPIRE_TIME_MINUTES = 5;
     readonly byte[] JWT_SECRET = Encoding.UTF8.GetBytes("jwt_super_ultra_secure_secret_key");
